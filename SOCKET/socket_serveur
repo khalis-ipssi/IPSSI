@@ -1,0 +1,76 @@
+import socket
+import threading
+
+HOST = "127.0.0.1"
+PORT = 6000
+
+clients = []
+closed = threading.Lock()
+
+# --- DIFFUSION ---
+
+def diffuser(message_texte, expediteur):
+    donnees = (message_texte + "\n").encode("utf-8")
+    with closed:
+        for client_conn in list(clients):
+            if client_conn != expediteur:
+                try:
+                    client_conn.sendall(donnees)
+                except OSError:
+                    pass
+
+
+# --- FONCTIONS ---
+
+def demander_pseudo(connexion):
+    while True:
+        connexion.sendall("Choisissez un pseudo >".encode("utf-8"))
+        reponse = connexion.recv(1024).decode("utf-8").strip() # lis 1000 octets max + renvoie en bytes + nettoyage
+
+        if reponse == "":
+            connexion.sendall("Pseudo invalide.\n".encode("utf-8"))
+        else:
+            return reponse
+
+# --- AJOUT CLIENT ---
+
+def gerer_client(connexion, adresse):
+    pseudo = demander_pseudo(connexion)
+
+    with closed:
+        clients.append(connexion) # ajout du client à la liste
+
+    connexion.sendall(f"Bienvenue {pseudo} !\n".encode("utf-8"))
+    print(f"{pseudo} ({adresse}) est arrivé.")
+
+    while True:
+        donnees = connexion.recv(1024)
+        if not donnees: # si pas de données = leclient a fermer sa co
+            break
+
+        message = donnees.decode("utf-8").strip() # octets en ut-8 lisible
+        print(f"{pseudo} : {message}")
+        diffuser(f"{pseudo} : {message}", connexion) # envoie aux autres clients connectés
+
+    with closed:  # deconnexion client
+        if connexion in clients:
+            clients.remove(connexion)
+
+    connexion.close()
+    print(f"{pseudo} est parti.")
+
+# --- DEMARRAGE DU SERVEUR ---
+
+serveur = socket.socket(socket.AF_INET, # adressage IPv4
+                        socket.SOCK_STREAM)  # adressage TCP
+serveur.bind((HOST, PORT)) # association du socket à adresse + port
+serveur.listen() # socket prêt a recevoir demande de co
+print("Serveur en écoute sur", HOST, PORT)
+
+
+# --- BOUCLE PRINCIPALE ---
+
+while True:
+    connexion, adresse = serveur.accept() # renvoi un tuple avec connexion et adresse
+    t = threading.Thread(target=gerer_client, args=(connexion, adresse))
+    t.start()

@@ -1,0 +1,30 @@
+import socket
+
+HOST = "127.0.0.1"
+PORT = 6000
+
+client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect((HOST, PORT)) # on connect direct
+
+# --- PSEUDO ---
+
+while True:
+    donnees = client.recv(1024)
+    if not donnees:
+        break
+
+    texte = donnees.decode("utf-8") # texte --> octets
+    print(texte, end="")
+
+    if texte.endswith(">"): # savoir si le serveur attend une réponse
+        reponse = input(" ") # réponse
+        client.sendall((reponse + "\n").encode("utf-8")) # envoi la réponse
+
+    if "Bienvenue " in texte:
+        break
+
+# --- ENVOIE MESSAGE ---
+
+while True:
+    message = input("> ")
+    client.sendall((message + "\n").encode("utf-8"))
