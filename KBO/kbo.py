@@ -289,3 +289,12 @@ def question_6():
     index.create(engine)
     apres = plan_question_5()
     return avant, apres
+
+if __name__ == "__main__":
+    charger()
+    print(question_1())
+    print(question_2())
+    print(question_3())
+    print(question_4())
+    print(question_5())
+    print(question_6())
